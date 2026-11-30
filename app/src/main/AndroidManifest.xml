@@ -56,10 +56,16 @@
         <activity
             android:name=".PanelActivity"
             android:excludeFromRecents="true"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:theme="@style/Panel" />
+            android:theme="@style/Panel">
+            <!-- Lets other apps (e.g. Flick) open the full repo list. -->
+            <intent-filter>
+                <action android:name="com.jono.widgets.PANEL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Invisible: turns a tap on a list row into "open in GitHub", "open app" or "get update". -->
         <activity
