@@ -89,7 +89,7 @@ class PanelActivity : Activity() {
                 }
                 if (r.update) {
                     v.findViewById<View>(R.id.update)?.setOnClickListener {
-                        Apps.start(ctx, Apps.browserIntent(ctx, r.releasesUrl))
+                        Apps.start(ctx, UpdateActivity.intent(ctx, r.releasesUrl))
                     }
                 }
                 return v

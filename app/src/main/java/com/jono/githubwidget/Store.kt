@@ -124,7 +124,34 @@ object Store {
     fun hideForks(ctx: Context) = p(ctx).getBoolean("hideForks", true)
     fun setHideForks(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("hideForks", on).apply()
 
-    fun updatedAt(ctx: Context) = p(ctx).getLong("updated", 0)
+    // --- Auto-update ---
+
+    fun autoUpdate(ctx: Context) = p(ctx).getBoolean("autoUpdate", true)
+    fun setAutoUpdate(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("autoUpdate", on).apply()
+
+    /** The build auto-update last gave up on for an app (failed or needed a tap); 0 if none. */
+    fun skipBuild(ctx: Context, pkg: String) = p(ctx).getLong("skip_$pkg", 0L)
+
+    fun setSkip(ctx: Context, pkg: String, build: Long, why: String) =
+        p(ctx).edit().putLong("skip_$pkg", build).putString("skipWhy_$pkg", why).apply()
+
+    fun clearSkip(ctx: Context, pkg: String) = p(ctx).edit().remove("skip_$pkg").remove("skipWhy_$pkg").apply()
+
+    /** Why auto-update is holding off on each of [pkgs], for the setup screen. */
+    fun skipReasons(ctx: Context, pkgs: Collection<String>): List<String> =
+        pkgs.mapNotNull { p(ctx).getString("skipWhy_$it", null) }.sorted()
+
+    /** Last few background updates, newest first. */
+    fun autoLog(ctx: Context): List<String> =
+        p(ctx).getString("autoLog", "")!!.lines().filter { it.isNotBlank() }
+
+    fun logAuto(ctx: Context, line: String) {
+        val time = java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.US).format(java.util.Date())
+        val lines = (listOf("$time  $line") + autoLog(ctx)).take(8)
+        p(ctx).edit().putString("autoLog", lines.joinToString("\n")).commit()
+    }
+
+    fun updatedAt(ctx: Context) =p(ctx).getLong("updated", 0)
     fun error(ctx: Context): String? = p(ctx).getString("error", null)
     fun setError(ctx: Context, msg: String?) = p(ctx).edit().putString("error", msg).commit()
 

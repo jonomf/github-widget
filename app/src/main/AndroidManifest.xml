@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Keeps the 15-minute background refresh scheduled after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Installs updates of the apps built from your repos (and of Repos itself). Android asks
+         once to allow it ("Install unknown apps"). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <!-- The GitHub app: its icon on the button, and opening repos in it. -->
@@ -75,6 +78,24 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Update chip: small card that downloads and installs the repo's latest APK. -->
+        <activity
+            android:name=".UpdateActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Panel" />
+
+        <!-- Background auto-update on Wi-Fi, and the installer's results for it. -->
+        <service
+            android:name=".AutoUpdateJob"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".AutoInstallReceiver"
+            android:exported="false" />
 
         <!-- Supplies the widget's list rows to the launcher. -->
         <service

@@ -14,6 +14,11 @@ class RefreshJob : JobService() {
         Thread {
             try {
                 Refresher.refresh(ctx)
+                try {
+                    AutoUpdateJob.scheduleIfNeeded(ctx)
+                } catch (e: Exception) {
+                    Crash.record(ctx, e, fatal = false)
+                }
             } finally {
                 WidgetRenderer.renderAll(ctx)
                 jobFinished(params, false)

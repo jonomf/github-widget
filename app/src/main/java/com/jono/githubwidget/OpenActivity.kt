@@ -9,7 +9,7 @@ import android.os.Bundle
  * tap target, so each row says what it wants in the intent's action:
  *  - REPO: the repo in the GitHub app (browser if it isn't installed)
  *  - APP: the app built from that repo
- *  - UPDATE: the repo's latest release in the browser, to download the APK
+ *  - UPDATE: download and install the repo's latest APK (UpdateActivity)
  *  - GITHUB: the GitHub app itself
  *  - WEB: the repo's GitHub Pages site in the browser
  *  - CLAUDE: the Claude session that last pushed to the repo
@@ -21,7 +21,7 @@ class OpenActivity : Activity() {
         val target = when (intent.action) {
             APP -> intent.getStringExtra(EXTRA_PKG)?.let { packageManager.getLaunchIntentForPackage(it) }
                 ?: url?.let { Apps.repoIntent(this, it) }
-            UPDATE -> url?.let { Apps.browserIntent(this, it) }
+            UPDATE -> url?.let { UpdateActivity.intent(this, it) }
             GITHUB -> Apps.githubIntent(this)
             WEB -> url?.let { Apps.browserIntent(this, it) }
             CLAUDE -> intent.data?.let { Intent(Intent.ACTION_VIEW, it) }

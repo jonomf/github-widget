@@ -28,6 +28,8 @@ class MainActivity : Activity() {
     private lateinit var tokenInput: EditText
     private lateinit var forget: Button
     private lateinit var updateStatus: TextView
+    private lateinit var autoStatus: TextView
+    private lateinit var allowInstall: Button
     private lateinit var matched: TextView
     private lateinit var sizes: TextView
     private lateinit var errorBox: LinearLayout
@@ -155,8 +157,27 @@ class MainActivity : Activity() {
         col.addView(heading("Updates"))
         updateStatus = TextView(this).apply { textSize = 15f; setPadding(0, 0, 0, dp(8)) }
         col.addView(updateStatus)
+        col.addView(CheckBox(this).apply {
+            text = "Auto-update my apps on Wi-Fi"
+            isChecked = Store.autoUpdate(this@MainActivity)
+            setOnCheckedChangeListener { _, on ->
+                Store.setAutoUpdate(this@MainActivity, on)
+                if (on) AutoUpdateJob.scheduleIfNeeded(this@MainActivity)
+                refreshInfo()
+            }
+        })
+        allowInstall = Button(this).apply {
+            text = "Allow Repos to install apps"
+            setOnClickListener {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    android.net.Uri.parse("package:$packageName")))
+            }
+        }
+        col.addView(allowInstall)
+        autoStatus = TextView(this).apply { textSize = 14f; setTextIsSelectable(true); setPadding(0, dp(4), 0, dp(8)) }
+        col.addView(autoStatus)
         col.addView(Button(this).apply {
-            text = "Get the latest build"
+            text = "Download Repos in the browser"
             setOnClickListener { Apps.start(this@MainActivity, Apps.browserIntent(this@MainActivity, RELEASES_URL)) }
         })
         col.addView(Button(this).apply {
@@ -250,8 +271,22 @@ class MainActivity : Activity() {
         forget.visibility = if (token == null) android.view.View.GONE else android.view.View.VISIBLE
 
         val build = packageManager.getPackageInfo(packageName, 0).longVersionCode
-        updateStatus.text = "You're on build $build. This widget's own repo shows an Update chip " +
-            "when a newer build is out; download it and open it to install over this version."
+        updateStatus.text = "You're on build $build. Tap an Update chip to install that app's newest build. " +
+            "Android asks to confirm the first update of each app; after that, Repos updates it by itself " +
+            "on Wi-Fi, itself included."
+
+        val canInstall = Updater.canInstall(this)
+        allowInstall.visibility = if (canInstall) android.view.View.GONE else android.view.View.VISIBLE
+        val pending = Updater.pending(this)
+        val waiting = pending.map { it.repo.name }
+        autoStatus.text = buildString {
+            if (!canInstall) append("Repos isn't allowed to install apps yet.\n")
+            if (!Store.autoUpdate(this@MainActivity)) append("Auto-update is off.\n")
+            if (waiting.isNotEmpty()) append("Waiting: ${waiting.joinToString(", ")}\n")
+            Store.skipReasons(this@MainActivity, pending.map { it.pkg }).forEach { append("⚠ $it\n") }
+            val log = Store.autoLog(this@MainActivity)
+            if (log.isEmpty()) append("No auto-updates yet.") else append("Auto-updated:\n" + log.joinToString("\n"))
+        }
 
         val gh = Apps.githubPkg(this)
         val ghLine = if (gh != null) "✓ GitHub app found ($gh)\n" else "GitHub app not found, so repos open in the browser\n"
